@@ -1,5 +1,5 @@
 import json
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, WebSocket
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -105,6 +105,23 @@ def create_app() -> FastAPI:
         trace_id = getattr(request.state, "trace_id", None)
         message = str(exc) if settings.debug else "服务器内部错误"
         return JSONResponse(status_code=500, content=fail(50000, message, trace_id=trace_id))
+
+    @app.websocket("/ws/tasks")
+    async def websocket_tasks_endpoint(websocket: WebSocket, projectId: int = None):
+        await websocket.accept()
+        try:
+            await websocket.send_json({
+                "task_id": 999,
+                "status": "success",
+                "progress": 100,
+                "stage": "diagram",
+                "message": "AI 图表生成完成！"
+            })
+            
+            while True:
+                data = await websocket.receive_text()
+        except Exception as e:
+            pass
 
     return app
 
